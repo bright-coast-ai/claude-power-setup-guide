@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.1 (15 Dec 2026)
+
+- Ask Rob 1.1.2: a question or context containing quote marks could reach Rob cut short on Windows, with no error. Claude now writes the question and context to text files and the scripts read them from there (`--question-file` and `--context-file`, or `-QuestionFile` and `-ContextFile`). If a command is split apart anyway, the script refuses and sends nothing. The Windows script now also sends accented letters and emoji correctly.
+
 ## 3.5 (19 Nov 2026)
 
 - The guide is now version 3.5. The catalog, the skills and the guide now download from `https://setup.brightcoast.ai/files/`, an address on Bright Coast AI's own domain that stays the same even if the repo moves. The checks are unchanged: every file must match the catalog's fingerprint, and nothing follows a redirect.

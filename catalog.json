@@ -74,14 +74,14 @@
       "id": "ask-rob",
       "name": "Ask Rob",
       "status": "ready",
-      "version": "1.1.1",
-      "sha256": "0afb80e644f31d80277526394edb68e5754d7bdd20e2d7a045d378935f31d33f",
+      "version": "1.1.2",
+      "sha256": "a4ce9ce6f14b3ad56320ddf425afb1f44d1aac9880ffa166642ff0ea0a168dd3",
       "category": "Get help",
       "summary": "Sends a question to Rob straight from Claude, with the context attached, and brings the reply back to you.",
       "needs": ["A Bright Coast AI client portal account and a personal token from its Settings page"],
       "offer_if": "is a Bright Coast AI client",
       "path": "skills/ask-rob/SKILL.md",
-      "changes": "The saved token is readable only by its owner on Mac and Linux, and the token file is checked (one short line, nothing else) before anything is moved, sent or deleted. The original is deleted only after a verified copy, the Windows script uses RemoteSigned instead of Bypass, and both scripts read either layout of the pending list, so using both on one computer no longer breaks."
+      "changes": "Fixed: a question or context containing quote marks could reach Rob cut short on Windows. Claude now writes the question and context to text files and the scripts read them from there, a split command is refused instead of sent, and the Windows script sends accented letters and emoji correctly."
     },
     {
       "id": "whatsapp-setup",

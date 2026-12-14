@@ -1,7 +1,7 @@
 ---
 name: ask-rob
 description: Use when you (the person working) are stuck on something about Claude Code, Claude itself, or the AI setup, can't figure it out from your shared instructions and knowledge files (if you have a team folder) or the common issues below, and genuinely need Rob's input. NOT for client questions, pricing, or business judgment calls about how your own business operates; those go straight to the portal directly, not through this skill.
-version: 1.1.1
+version: 1.1.2
 ---
 
 > A Bright Coast AI skill, made by Rob Lee. Part of the Claude Power Setup Guide: github.com/bright-coast/claude-power-setup-guide
@@ -93,6 +93,8 @@ This skill sends by running a small helper script in the same folder as this fil
 
 **PowerShell note (Windows, `send-to-rob.ps1` only).** Run `Get-ExecutionPolicy` first. If it reports `Restricted` or `AllSigned`, Windows will refuse to run the script without the `-ExecutionPolicy RemoteSigned` flag that appears in the commands below. Use the flag only in that case, and tell the person plainly: "Windows is set to block scripts, so I'm running this one script with a setting that applies to this single run only and changes no Windows setting. It lets a script written on this computer run, and it still blocks unsigned scripts downloaded from the internet." If the policy already allows local scripts, leave the flag off. If Windows still refuses (for example a company rule controls it), say so plainly and stop, don't look for a way around it. Whenever Node is available, use the Node version instead and skip all of this.
 
+**Never put the question or the context on the command line.** Quote marks inside them can split the command apart on Windows, and the text then reaches Rob cut short with no error. Instead, write the question exactly as the person confirmed it in step 3 into a plain text file called `ask-rob-question.txt`, and the context into `ask-rob-context.txt`, both in the computer's temporary folder, using your own file-writing tool (not an echo or other shell command, which has the same quoting problem). Then pass their full paths with `--question-file` and `--context-file` (`-QuestionFile` and `-ContextFile` for the PowerShell script), as the commands below show. The files are overwritten the next time, so there is no need to delete them. If a script prints a `REFUSED` line saying the command was split, nothing was sent: write the files and run it again that way.
+
 **Before writing either script, check the address:** the script sends to `https://app.brightcoast.ai`. That must be the exact same domain as the portal this person is already logged into, the one where they just generated their token in Settings. The step 3 confirm message already shows them the address you expect (`app.brightcoast.ai`) and asks them to compare it with their browser's address bar, so don't ask it again as a separate question. Only if they say it looks different, or that they aren't sure, stop here, don't write or run anything, and flag it plainly instead of proceeding.
 
 Whichever script applies, if it isn't already in this folder, you need to save it there. **Before you save it,** tell the person the full path of the file you're about to create (this skill's folder plus `send-to-rob.js` or `send-to-rob.ps1`) and what it's for: a small helper script that sends their confirmed question to Rob through the Bright Coast AI portal, using their token, and checks for his reply. Also offer to show them the script, and if they say yes, show them its full text before you save it. Then save the exact contents below into a file with the matching name. You only need to save it once per machine; after that it stays in that folder. Before each later run, though, compare the saved copy with the text below, as described in step 0.
@@ -107,10 +109,15 @@ This step uses the person's own token to send the question they just confirmed t
 // Sends a question to Rob via the Bright Coast AI client-requests API.
 //
 // First time for a given person:
-//   node send-to-rob.js --token-file "<wherever they saved their token>" --question "<text>" [--context "<text>"] [--emergency] [--attach <path>]
+//   node send-to-rob.js --token-file "<wherever they saved their token>" --question-file <path> [--context-file <path>] [--emergency] [--attach <path>]
 //
 // Every time after that, the path doesn't need to be passed again:
-//   node send-to-rob.js --question "<text>" [--context "<text>"] [--emergency] [--attach <path>]
+//   node send-to-rob.js --question-file <path> [--context-file <path>] [--emergency] [--attach <path>]
+//
+// The question and context are read from plain text files, never typed on
+// the command line: quote marks in typed text can split the command apart
+// (Windows PowerShell 5.1 drops them and cuts the text short), and the cut
+// would go unnoticed. --question and --context still work for plain text.
 //
 // Retry just the attachment on an already-sent question:
 //   node send-to-rob.js --request-id <id> --attach <path>
@@ -343,7 +350,7 @@ function migrateTokenFile(sourcePath) {
 }
 
 function parseArgs(argv) {
-  const args = {};
+  const args = { stray: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--emergency' || a === '--list' || a === '--check-pending') {
@@ -353,9 +360,26 @@ function parseArgs(argv) {
     if (a.startsWith('--')) {
       args[a.slice(2)] = argv[i + 1];
       i++;
+      continue;
     }
+    // A piece that belongs to no flag. This happens when quote marks in the
+    // text split the command apart, so the text would arrive cut short.
+    args.stray.push(a);
   }
   return args;
+}
+
+// Reads a question or context file as UTF-8, exactly as written (a leading
+// byte order mark and trailing blank lines are dropped). Returns null and
+// says why if the file cannot be read.
+function readTextFile(file, what) {
+  try {
+    return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\s+$/, '');
+  } catch (err) {
+    console.error(`REFUSED: could not read the ${what} file ${file} (${err.message}). Nothing was sent.`);
+    process.exitCode = 1;
+    return null;
+  }
 }
 
 async function sendAttachment(requestId, attach, token) {
@@ -456,8 +480,26 @@ async function checkOne(id, token) {
 
 async function run() {
   const raw = parseArgs(process.argv.slice(2));
-  const question = raw.question;
-  const context = raw.context || '';
+  if (raw.stray.length) {
+    console.error(`REFUSED: the command was split into ${raw.stray.length} extra piece(s), usually because of quote marks in the text, so the text would have arrived cut short. Nothing was sent. Write the question and context to text files and pass --question-file and --context-file instead.`);
+    process.exitCode = 1;
+    return;
+  }
+  let question = raw.question;
+  let context = raw.context || '';
+  if (raw['question-file']) {
+    question = readTextFile(raw['question-file'], 'question');
+    if (question === null) return;
+    if (!question) {
+      console.error(`REFUSED: the question file ${raw['question-file']} is empty. Nothing was sent.`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  if (raw['context-file']) {
+    context = readTextFile(raw['context-file'], 'context');
+    if (context === null) return;
+  }
   const attach = raw.attach;
   const existingRequestId = raw['request-id'];
   const checkId = raw.check;
@@ -465,7 +507,7 @@ async function run() {
   const explicitTokenFile = raw['token-file'];
 
   if (!question && !existingRequestId && !checkId && !raw.list && !raw['check-pending']) {
-    console.error('Usage: node send-to-rob.js --question "<text>" [--context "<text>"] [--emergency] [--attach <path>]');
+    console.error('Usage: node send-to-rob.js --question-file <path> [--context-file <path>] [--emergency] [--attach <path>]');
     console.error('   or: node send-to-rob.js --request-id <id> --attach <path>   (retry a failed attachment)');
     console.error('   or: node send-to-rob.js --check <id>   (check on a reply)');
     console.error('   or: node send-to-rob.js --list   (list every request, org-wide)');
@@ -552,7 +594,7 @@ run();
 Run it (`send-to-rob.js`, when `node` is available):
 
 ```
-node send-to-rob.js --question "<the question, from step 2>" --context "<the fuller context, from step 2>" [--attach "<file path, if there is one>"] [--emergency]
+node send-to-rob.js --question-file "<full path of the question file>" --context-file "<full path of the context file>" [--attach "<file path, if there is one>"] [--emergency]
 ```
 
 <details>
@@ -566,10 +608,14 @@ node send-to-rob.js --question "<the question, from step 2>" --context "<the ful
 # Written to work on plain Windows PowerShell 5.1, not just PowerShell 7+.
 #
 # First time for a given person:
-#   powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -TokenFile "<wherever they saved their token>" -Question "<text>" [-Context "<text>"] [-Emergency] [-Attach <path>]
+#   powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -TokenFile "<wherever they saved their token>" -QuestionFile <path> [-ContextFile <path>] [-Emergency] [-Attach <path>]
 #
 # Every time after that, the path doesn't need to be passed again:
-#   powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -Question "<text>" [-Context "<text>"] [-Emergency] [-Attach <path>]
+#   powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -QuestionFile <path> [-ContextFile <path>] [-Emergency] [-Attach <path>]
+#
+# The question and context are read from plain text files, never typed on
+# the command line: quote marks in typed text can split the command apart
+# and cut the text short. -Question and -Context still work for plain text.
 #
 # Retry just the attachment on an already-sent question:
 #   powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -RequestId <id> -Attach <path>
@@ -605,9 +651,15 @@ node send-to-rob.js --question "<the question, from step 2>" --context "<the ful
 # asked first, and is told the full path and size of the file that will be
 # deleted.
 
+# No positional binding: if quote marks split the command apart, the extra
+# pieces make PowerShell stop with an error instead of landing in another
+# parameter, so nothing is sent with cut-short text.
+[CmdletBinding(PositionalBinding = $false)]
 param(
   [string]$Question,
   [string]$Context = "",
+  [string]$QuestionFile,
+  [string]$ContextFile,
   [string]$Attach,
   [string]$RequestId,
   [string]$Check,
@@ -885,8 +937,28 @@ function Show-CheckOne($id, $token) {
 
 # --- main ---
 
+# Read the question and context files as UTF-8, exactly as written (a byte
+# order mark and trailing blank lines are dropped).
+function Read-TextFile($file, $what) {
+  try {
+    $full = (Resolve-Path -LiteralPath $file -ErrorAction Stop).ProviderPath
+    return ([System.IO.File]::ReadAllText($full, [System.Text.Encoding]::UTF8)).TrimEnd()
+  } catch {
+    Write-Host "REFUSED: could not read the $what file $file ($($_.Exception.Message)). Nothing was sent."
+    exit 1
+  }
+}
+if ($QuestionFile) {
+  $Question = Read-TextFile $QuestionFile "question"
+  if (-not $Question) {
+    Write-Host "REFUSED: the question file $QuestionFile is empty. Nothing was sent."
+    exit 1
+  }
+}
+if ($ContextFile) { $Context = Read-TextFile $ContextFile "context" }
+
 if (-not $Question -and -not $RequestId -and -not $Check -and -not $List -and -not $CheckPending) {
-  Write-Host "Usage: send-to-rob.ps1 -Question `"<text>`" [-Context `"<text>`"] [-Emergency] [-Attach <path>]"
+  Write-Host "Usage: send-to-rob.ps1 -QuestionFile <path> [-ContextFile <path>] [-Emergency] [-Attach <path>]"
   Write-Host "   or: send-to-rob.ps1 -RequestId <id> -Attach <path>   (retry a failed attachment)"
   Write-Host "   or: send-to-rob.ps1 -Check <id>   (check on a reply)"
   Write-Host "   or: send-to-rob.ps1 -List   (list every request, org-wide)"
@@ -935,7 +1007,7 @@ if ($Emergency) { $body.isEmergency = $true }
 
 try {
   $data = Invoke-RestMethod -Uri $ApiBase -Method Post -Headers (Get-AuthHeaders $token) `
-    -ContentType "application/json" -Body (ConvertTo-Json $body)
+    -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $body)))
 } catch {
   $status = $_.Exception.Response.StatusCode.value__
   if ($status -eq 401 -or $status -eq 403) {
@@ -959,7 +1031,7 @@ if ($Attach) {
 Run it (`send-to-rob.ps1`, when `node` isn't available; Windows only, and see the PowerShell note above about the `-ExecutionPolicy RemoteSigned` flag):
 
 ```
-powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -Question "<the question, from step 2>" -Context "<the fuller context, from step 2>" [-Attach "<file path, if there is one>"] [-Emergency]
+powershell -ExecutionPolicy RemoteSigned -File send-to-rob.ps1 -QuestionFile "<full path of the question file>" -ContextFile "<full path of the context file>" [-Attach "<file path, if there is one>"] [-Emergency]
 ```
 
 **If this is the first time for this person** (either script says it doesn't know a token file yet): ask them where they saved it in plain English, the path only, never the value, and add `--token-file "<the path they gave you>"` (`.js`) or `-TokenFile "<the path they gave you>"` (`.ps1`) to the command above, matching whichever one you're using. On that one call the script first checks the token file, then copies it into a folder in their home folder (`~/.secrets/ask-rob/`), reads the copy back to make sure it matches, and only then deletes the original file they saved (you'll see a `MIGRATED` line). If the check fails you'll see a `REFUSED` line instead. That means nothing was moved, deleted or sent. Tell the person plainly what the message says, don't open the token file to look inside it, and ask them to download or save the token file again as a plain text file with only the token on one line, then try again. If the copy worked but the original couldn't be deleted, you'll see a `NOT_DELETED` line, and the token still works. Never ask again after the first time, just run the plain command with no token-file flag from here on.
