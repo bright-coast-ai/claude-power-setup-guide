@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.2 (29 Dec 2026)
+
+- The one-page picture is now 1.9, with a Windows installer you can download. One file sets up the Claude app, Claude Code, Node.js, Git and the core skills, and leaves alone anything already there. It is new and still being tested. The written guide has not changed.
+
 ## 3.5.1 (15 Dec 2026)
 
 - Ask Rob 1.1.2: a question or context containing quote marks could reach Rob cut short on Windows, with no error. Claude now writes the question and context to text files and the scripts read them from there (`--question-file` and `--context-file`, or `-QuestionFile` and `-ContextFile`). If a command is split apart anyway, the script refuses and sends nothing. The Windows script now also sends accented letters and emoji correctly.
