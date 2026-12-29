@@ -12,10 +12,10 @@
     "changes": "A new home, nothing changes in how you set up: the catalog, the skills and the guide now download from setup.brightcoast.ai, Bright Coast AI's own address, which stays the same even if the repo moves. The repo itself moved to github.com/bright-coast-ai/claude-power-setup-guide. If you set up before this, your skills keep updating as they did."
   },
   "overview": {
-    "version": "1.9",
+    "version": "1.9.1",
     "path": "power-setup-field-guide.html",
-    "sha256": "72a5213a09c5eac610a0e97189c68a0aeb6f50ee95e5e4e0176d0e47f6b74cf1",
-    "changes": "A Windows installer you can download: one file sets up the Claude app, Claude Code, Node.js, Git and the core skills. It is new and still being tested."
+    "sha256": "41d4165e2a077b395af5dd649b12a77fa058771c65c408d3fa8eb03548d49ed3",
+    "changes": "The Windows installer now downloads from setup.brightcoast.au, also Bright Coast AI's own address, so it works on more networks. One file sets up the Claude app, Claude Code, Node.js, Git and the core skills. It is new and still being tested."
   },
   "skills": [
     {

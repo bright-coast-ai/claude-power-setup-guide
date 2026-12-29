@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.3 (29 Dec 2026)
+
+- The one-page picture is now 1.9.1. The Windows installer and its backup line now download from `https://setup.brightcoast.au/`, also Bright Coast AI's own address, because the first address could block some work networks and cloud computers. The first address still works. The written guide and the skills have not changed.
+
 ## 3.5.2 (29 Dec 2026)
 
 - The one-page picture is now 1.9, with a Windows installer you can download. One file sets up the Claude app, Claude Code, Node.js, Git and the core skills, and leaves alone anything already there. It is new and still being tested. The written guide has not changed.
