@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.4 (29 Dec 2026)
+
+- The one-page picture is now 1.9.2. It shows its own version and date at the top, which still said 19 November. On a phone, the link to the Windows installer no longer hides the heading. The written guide (3.5) and the skills have not changed.
+
 ## 3.5.3 (29 Dec 2026)
 
 - The one-page picture is now 1.9.1. The Windows installer and its backup line now download from `https://setup.brightcoast.au/`, also Bright Coast AI's own address, because the first address could block some work networks and cloud computers. The first address still works. The written guide and the skills have not changed.
