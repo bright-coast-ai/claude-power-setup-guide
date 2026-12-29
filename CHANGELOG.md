@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.5 (29 Dec 2026)
+
+- The one-page picture is now 1.9.3, with links to two new pages. The IT page (`https://setup.brightcoast.ai/it`) tells an IT person what gets installed and how to approve it. The skills library (`https://setup.brightcoast.ai/skills`) lets you pick skills and add or download them. The written guide (3.5) and the skills have not changed.
+
 ## 3.5.4 (29 Dec 2026)
 
 - The one-page picture is now 1.9.2. It shows its own version and date at the top, which still said 19 November. On a phone, the link to the Windows installer no longer hides the heading. The written guide (3.5) and the skills have not changed.
